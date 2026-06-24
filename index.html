@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Pengacak Kelas - SMPN 3 Besuki</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #f4f6f9; min-height: 100vh; font-family: 'Segoe UI', Arial, sans-serif; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+        
+        /* ----------------------------------------------------
+           HALAMAN LOGIN (ESTETIK & MODERN)
+        ---------------------------------------------------- */
+        .login-wrapper {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, #2c3e50 0%, #1e272e 100%);
+            display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 20px;
+        }
+        .login-card {
+            background: white; width: 100%; max-width: 420px; padding: 40px 35px; border-radius: 12px; box-shadow: 0 15px 35px rgba(0,0,0,0.3); text-align: center;
+        }
+        .login-logo { font-size: 22px; font-weight: 800; color: #2c3e50; line-height: 1.3; margin-bottom: 5px; letter-spacing: 0.5px; }
+        .login-sublogo { font-size: 15px; font-weight: 600; color: #7f8c8d; margin-bottom: 30px; text-transform: uppercase; }
+        .login-group { text-align: left; margin-bottom: 20px; }
+        .login-group label { display: block; font-size: 13px; font-weight: 600; color: #34495e; margin-bottom: 6px; }
+        .login-group input { width: 100%; padding: 12px 15px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; color: #2c3e50; transition: 0.2s; }
+        .login-group input:focus { outline: none; border-color: #3498db; box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15); }
+        .btn-login { width: 100%; padding: 12px; background-color: #3498db; color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        .btn-login:hover { background-color: #2980b9; }
+        .copyright-jack { margin-top: 35px; font-size: 11px; color: #95a5a6; font-style: italic; letter-spacing: 0.5px; }
+
+        /* ----------------------------------------------------
+           LAYOUT UTAMA APLIKASI
+        ---------------------------------------------------- */
+        .app-container { display: none; flex-direction: column; min-height: 100vh; }
+        
+        .top-bar {
+            position: fixed; top: 0; left: 0; right: 0; height: 60px; background-color: #2c3e50;
+            display: flex; align-items: center; padding: 0 15px; z-index: 100; box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+        }
+        .menu-toggle {
+            background: none; border: none; color: white; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; width: 24px; height: 16px; padding: 0; margin-right: 15px;
+        }
+        .menu-toggle span { width: 100%; height: 2.5px; background-color: white; border-radius: 2px; }
+        .top-bar-title { color: white; font-size: 14px; font-weight: bold; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* SIDEBAR */
+        .sidebar { 
+            width: 260px; background-color: #34495e; color: white; position: fixed; top: 60px; left: 0; height: calc(100vh - 60px); padding-top: 0; z-index: 990; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .sidebar.hidden { transform: translateX(-260px); }
+        
+        .sidebar-overlay {
+            position: fixed; top: 60px; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); z-index: 940; display: none; opacity: 0; transition: opacity 0.3s ease;
+        }
+        .sidebar-overlay.active { display: block; opacity: 1; }
+        
+        /* Komponen Profil */
+        .profile-section {
+            padding: 20px 15px; background-color: #2c3e50; text-align: center; border-bottom: 1px solid #4f5d73;
+        }
+        .profile-avatar-wrapper {
+            position: relative; width: 76px; height: 76px; margin: 0 auto 10px; cursor: pointer;
+        }
+        .profile-img {
+            width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid #3498db; background-color: #fff; transition: 0.2s;
+        }
+        .profile-avatar-wrapper:hover .profile-img { filter: brightness(0.7); }
+        .avatar-hint {
+            position: absolute; bottom: 2px; right: 2px; background: #3498db; color: white; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; display: flex; align-items: center; justify-content: center; border: 2px solid #2c3e50;
+        }
+        .profile-name { font-size: 14px; font-weight: bold; color: #fff; margin-bottom: 2px; }
+        .profile-role { font-size: 11px; font-weight: 600; color: #2ecc71; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+        
+        .btn-logout {
+            background-color: #e74c3c; color: white; border: none; padding: 6px 15px; border-radius: 20px; font-size: 11px; font-weight: bold; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 5px;
+        }
+        .btn-logout:hover { background-color: #c0392b; }
+
+        .sidebar-menu { flex: 1; padding-top: 10px; }
+        .sidebar button.nav-btn { 
+            width: 100%; border: none; background: none; color: #bdc3c7; padding: 14px 20px; text-align: left; font-size: 14px; cursor: pointer; transition: 0.2s; font-weight: 500; display: block;
+        }
+        .sidebar button.nav-btn:hover, .sidebar button.nav-btn.active { background-color: #2c3e50; color: white; border-left: 5px solid #3498db; }
+        
+        .sidebar-footer { padding: 15px; font-size: 11px; color: #7f8c8d; text-align: center; border-top: 1px solid #4f5d73; }
+
+        /* PANEL UTAMA */
+        .main-content { margin-left: 260px; margin-top: 60px; flex: 1; padding: 20px; transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .main-content.full-width { margin-left: 0; }
+        
+        .page { display: none; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .page.active { display: block; }
+        
+        h3 { margin-bottom: 20px; color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; font-size: 18px; }
+        h4 { margin-top: 25px; margin-bottom: 15px; color: #2c3e50; font-size: 15px; border-left: 4px solid #3498db; padding-left: 10px; }
+
+        /* GRID RESPONSIF */
+        .form-grid-fixed { display: flex; flex-wrap: wrap; margin: 0 -10px; }
+        .form-group-fixed { flex: 0 0 50%; max-width: 50%; padding: 0 10px; margin-bottom: 15px; display: flex; flex-direction: column; }
+        .form-group-fixed label { font-weight: 600; font-size: 13px; color: #34495e; margin-bottom: 6px; display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+        .form-group-fixed input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 13.5px; color: #2c3e50; height: 40px; outline: none; }
+        
+        /* PEMBUNGKUS TABEL */
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 20px; border: 1px solid #e2e8f0; border-radius: 6px; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: center; font-size: 13.5px; }
+        th { background-color: #f8fafc; color: #1f2937; font-weight: bold; border-bottom: 2px solid #cbd5e1; }
+
+        /* BUTTONS */
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; margin-right: 8px; color: white; background-color: #3498db; transition: 0.2s; font-size: 13.5px; display: inline-block; margin-bottom: 5px; }
+        .btn:hover { opacity: 0.9; }
+        .btn-success { background-color: #2ecc71; }
+        .btn-danger { background-color: #e74c3c; }
+        
+        .btn-table-edit { background-color: #f1c40f; color: #2c3e50; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-right: 5px; font-size: 12px; }
+        .btn-table-delete { background-color: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
+
+        .excel-upload-zone { background: #f8fafc; border: 2px dashed #3498db; padding: 20px; border-radius: 8px; margin-bottom: 20px; text-align: center; }
+        .file-input-wrapper { margin: 15px auto; width: fit-content; }
+        .excel-upload-zone p { font-size: 12.5px; color: #64748b; margin-top: 5px; line-height: 1.4; }
+
+        .action-container { display: flex; gap: 12px; margin-top: 15px; flex-wrap: wrap; }
+        .btn-action {
+            flex: 1; min-width: 200px; height: 44px; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn-pdf-yellow { background-color: #f39c12; color: white; } 
+        .btn-excel-green { background-color: #218c74; color: white; }   
+
+        /* FORMAT LEMBAR CETAK */
+        .class-result-block { 
+            background: #fff; padding: 30px; margin-bottom: 30px; font-family: "Times New Roman", Times, serif; font-size: 11pt; color: #000; page-break-after: always; border: 1px solid #e2e8f0; overflow-x: auto;
+        }
+        .print-header { text-align: center; margin-bottom: 25px; font-weight: bold; text-transform: uppercase; line-height: 1.5; }
+        .meta-table { margin-bottom: 20px; width: 100%; border: none; }
+        .meta-table td { border: none; padding: 3px 0; text-align: left; vertical-align: top; background: none; }
+        .meta-table td.label-cell { width: 100px; }
+        .meta-table td.colon-cell { width: 15px; text-align: center; }
+        .meta-table td.gender-info { width: 120px; text-align: left; }
+        .class-result-block table { min-width: 750px; }
+        .nama-col { text-align: left !important; width: 250px; padding-left: 8px; }
+        .absen-col { width: 22px; font-size: 8pt; padding: 4px 0; }
+        .signature-block { margin-top: 30px; display: flex; justify-content: flex-end; }
+        .signature { text-align: center; width: 250px; }
+        .signature .space { height: 60px; }
+
+        @media screen and (max-width: 768px) {
+            .sidebar { transform: translateX(-260px); top: 60px; height: calc(100vh - 60px); z-index: 995; }
+            .sidebar.active-mobile { transform: translateX(0); box-shadow: 5px 0 15px rgba(0,0,0,0.25); }
+            .main-content { margin-left: 0 !important; padding: 15px; }
+            .form-group-fixed { flex: 0 0 100%; max-width: 100%; }
+            .page { padding: 15px; }
+            .top-bar-title { font-size: 11px; }
+            .btn { width: 100%; text-align: center; margin-right: 0; margin-bottom: 10px; justify-content: center; }
+            .btn-table-edit, .btn-table-delete { width: auto; display: inline-block; margin-bottom: 0; }
+        }
+
+        @media print {
+            .sidebar, .sidebar-overlay, .btn, .excel-upload-zone, h3, h4, .nav-btn, .top-bar, #tableInput, #countLabel, .action-container, .alert-box { display: none !important; }
+            .main-content { margin-left: 0 !important; margin-top: 0 !important; padding: 0 !important; }
+            .page { box-shadow: none !important; padding: 0 !important; background: transparent !important; }
+            .class-result-block { border: none !important; box-shadow: none !important; padding: 0 !important; margin-bottom: 0 !important; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-wrapper" id="loginWrapper">
+        <div class="login-card">
+            <div class="login-logo">APLIKASI PENGACAK KELAS</div>
+            <div class="login-sublogo">SMPN 3 BESUKI</div>
+            <div class="login-group">
+                <label>Username System</label>
+                <input type="text" id="usernameInput" value="">
+            </div>
+            <div class="login-group">
+                <label>Password System</label>
+                <input type="password" id="passwordInput" value="" onkeydown="if(event.key === 'Enter') checkLogin()">
+            </div>
+            <button class="btn-login" onclick="checkLogin()">MASUK KE PANEL</button>
+            <div class="copyright-jack">by Mr. Jack 2026</div>
+        </div>
+    </div>
+
+    <div class="app-container" id="appContainer">
+        
+        <div class="top-bar">
+            <button class="menu-toggle" onclick="toggleSidebar()" title="Menu Navigasi">
+                <span></span><span></span><span></span>
+            </button>
+            <div class="top-bar-title">SISTEM PENGACAK KELAS - SMPN 3 BESUKI</div>
+        </div>
+
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+        <div class="sidebar hidden" id="sidebar">
+            <div class="sidebar-top-group">
+                <div class="profile-section">
+                    <div class="profile-avatar-wrapper" onclick="triggerAvatarUpload()" title="Klik untuk ganti foto">
+                        <img class="profile-img" id="profileImage" src="https://cdnjs.cloudflare.com/ajax/libs/admin-lte/3.2.0/img/user2-160x160.jpg" alt="WAKA KESISWAAN">
+                        <div class="avatar-hint">📷</div>
+                    </div>
+                    <input type="file" id="avatarFileInput" accept="image/*" style="display: none;" onchange="loadNewAvatar(this)">
+                    
+                    <div class="profile-name">WAKA KESISWAAN</div>
+                    <div class="profile-role">SMPN 3 BESUKI</div>
+                    <button class="btn-logout" onclick="processLogout()">🔑 Logout</button>
+                </div>
+                
+                <div class="sidebar-menu">
+                    <button class="nav-btn active" id="btn-data-induk" onclick="switchPage('data-induk')">1. DATA INDUK</button>
+                    <button class="nav-btn" id="btn-data-siswa" onclick="switchPage('data-siswa')">2. INPUT DATA SISWA</button>
+                    <button class="nav-btn" id="btn-hasil-acak" onclick="switchPage('hasil-acak')">3. LIHAT HASIL</button>
+                </div>
+            </div>
+            <div class="sidebar-footer">Aplikasi Pengacak v2.9</div>
+        </div>
+
+        <div class="main-content full-width" id="mainContent">
+            
+            <div id="data-induk" class="page active">
+                <h3>Konfigurasi Data Induk</h3>
+                <div class="form-grid-fixed">
+                    <div class="form-group-fixed"><label>Judul Dokumen Lembaga</label><input type="text" id="judulDoc" value=""></div>
+                    <div class="form-group-fixed"><label>Tahun Pelajaran</label><input type="text" id="tapel" value=""></div>
+                    <div class="form-group-fixed"><label>Nama Instansi Sekolah</label><input type="text" id="namaSekolah" value=""></div>
+                    <div class="form-group-fixed"><label>Tanggal Tanda Tangan</label><input type="text" id="tglTtd" value=""></div>
+                    <div class="form-group-fixed"><label>Nama Kepala Sekolah</label><input type="text" id="kepsek" value=""></div>
+                    <div class="form-group-fixed"><label>NIP Kepala Sekolah</label><input type="text" id="nipKepsek" value=""></div>
+                    <div class="form-group-fixed"><label>Kelas (misal: VII)</label><input type="text" id="prefixKelas" value="" oninput="generateWaliFields()"></div>
+                    <div class="form-group-fixed"><label>Jumlah Kelas</label><input type="number" id="banyakKelas" value="3" min="1" oninput="generateWaliFields()"></div>
+                </div>
+                
+                <h4>Identitas Wali Kelas Baru</h4>
+                <div id="wali-container" class="form-grid-fixed"></div>
+                <br>
+                <button class="btn btn-success" onclick="switchPage('data-siswa')">Lanjut ke Input Siswa &raquo;</button>
+            </div>
+
+            <div id="data-siswa" class="page">
+                <h3>Unggah Data Siswa Berkas Excel</h3>
+                <div class="excel-upload-zone">
+                    <label style="font-weight: bold; color: #2c3e50; display: block; margin-bottom: 5px; font-size: 15px;">📂 Pilih File Excel (.xlsx / .xls)</label>
+                    <p>Format susunan kolom berurutan: <br><strong>Kelas Asal | Nama Siswa | L/P | Nilai Acuan</strong></p>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="fileExcel" accept=".xlsx, .xls" style="font-size: 13px;" onchange="handleFileImport(this)">
+                    </div>
+                    <button class="btn btn-danger" onclick="hapusSemuaSiswa()">🗑️ Kosongkan Semua Baris Data</button>
+                </div>
+
+                <h4 id="countLabel">Total Terinput: 0 Siswa</h4>
+                
+                <div class="table-responsive">
+                    <table id="tableInput">
+                        <thead>
+                            <tr>
+                                <th width="50">No</th>
+                                <th width="110">Kelas Asal</th>
+                                <th>Nama Lengkap Siswa</th>
+                                <th width="70">L/P</th>
+                                <th width="100">Nilai Acuan</th>
+                                <th width="140">Aksi Modifikasi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listInput">
+                            <tr><td colspan="6" style="color: #94a3b8; padding: 20px;">Belum ada berkas terunggah.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <button class="btn btn-success" style="width: 100%; padding: 14px; font-size: 15px;" onclick="prosesAcak()">MULAI PROSES PENGACAKAN KELAS &raquo;</button>
+            </div>
+
+            <div id="hasil-acak" class="page">
+                <h3>Lembar Hasil Pembagian Kelas</h3>
+                <div class="alert-box" style="background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <p style="font-size: 13.5px; color: #2c3e50; font-weight: 500; margin-bottom: 2px;">🎉 <strong>Pengacakan Sukses Berjalan!</strong></p>
+                    <p style="font-size: 12.5px; color: #64748b; margin-bottom: 15px;">Sistem mendistribusikan nilai secara heterogen dan berimbang.</p>
+                    <div class="action-container">
+                        <button class="btn-action btn-pdf-yellow" onclick="window.print()"><span>🖨️</span> SIMPAN PDF / CETAK</button>
+                        <button class="btn-action btn-excel-green" onclick="downloadExcel()"><span>📊</span> UNDUH FORMAT EXCEL</button>
+                    </div>
+                </div>
+                <div id="printArea" style="margin-top: 20px;"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function checkLogin() {
+            const user = document.getElementById('usernameInput').value;
+            const pass = document.getElementById('passwordInput').value;
+            if(user === 'admin' && pass === 'smpn3besuki') {
+                document.getElementById('loginWrapper').style.display = 'none';
+                document.getElementById('appContainer').style.display = 'flex';
+                generateWaliFields();
+                if(window.innerWidth > 768) {
+                    document.getElementById('sidebar').classList.remove('hidden');
+                    document.getElementById('mainContent').classList.remove('full-width');
+                }
+            } else {
+                alert('Akses Ditolak!');
+            }
+        }
+
+        function processLogout() {
+            if(confirm("Apakah Anda yakin ingin keluar?")) {
+                document.getElementById('appContainer').style.display = 'none';
+                document.getElementById('loginWrapper').style.display = 'flex';
+                closeSidebar();
+            }
+        }
+
+        function triggerAvatarUpload() {
+            document.getElementById('avatarFileInput').click();
+        }
+        function loadNewAvatar(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('profileImage').src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const mainContent = document.getElementById('mainContent');
+            
+            if (window.innerWidth <= 768) {
+                sidebar.classList.toggle('active-mobile');
+                overlay.classList.toggle('active');
+            } else {
+                sidebar.classList.toggle('hidden');
+                mainContent.classList.toggle('full-width');
+            }
+        }
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('active-mobile');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+        }
+
+        // SWIPE GESTURE DETEKSI HP
+        let touchStartX = 0;
+        let touchStartY = 0;
+        document.addEventListener('touchstart', function(e) {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+        }, false);
+        document.addEventListener('touchend', function(e) {
+            let touchEndX = e.changedTouches[0].screenX;
+            let touchEndY = e.changedTouches[0].screenY;
+            if (Math.abs(touchEndY - touchStartY) > 60) return; 
+            let diffX = touchEndX - touchStartX;
+            const sidebar = document.getElementById('sidebar');
+            if (diffX > 100 && touchStartX < 50 && !sidebar.classList.contains('active-mobile')) {
+                sidebar.classList.add('active-mobile');
+                document.getElementById('sidebarOverlay').classList.add('active');
+            } else if (diffX < -100 && sidebar.classList.contains('active-mobile')) {
+                closeSidebar();
+            }
+        }, false);
+
+        function switchPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.getElementById('btn-' + id).classList.add('active');
+            closeSidebar();
+        }
+
+        /* ENGINE DATA & PROSES PENGACAKAN */
+        let dataSiswa = [];
+        let kelasHasil = [];
+
+        function generateWaliFields() {
+            const n = parseInt(document.getElementById('banyakKelas').value) || 0;
+            const prefix = document.getElementById('prefixKelas').value;
+            const container = document.getElementById('wali-container');
+            container.innerHTML = '';
+            const abjad = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            for(let i=0; i<n; i++){
+                let kName = `${prefix}-${abjad[i] || (i+1)}`;
+                container.innerHTML += `
+                    <div class="form-group-fixed">
+                        <label>Nama Wali Kelas ${kName}</label>
+                        <input type="text" class="wali-nama" data-kelas="${kName}" value="Wali Kelas ${kName}">
+                    </div>`;
+            }
+        }
+
+        function handleFileImport(element) {
+            const file = element.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                let count = 0;
+
+                rows.forEach((row, index) => {
+                    if (index === 0 && row[1] && String(row[1]).toLowerCase().includes("nama")) return;
+                    if (!row[1]) return;
+                    
+                    dataSiswa.push({
+                        asal: row[0] ? String(row[0]).trim() : '-',
+                        nama: row[1] ? String(row[1]).trim() : 'Tanpa Nama',
+                        gender: row[2] ? String(row[2]).trim().toUpperCase() : 'L',
+                        nilai: row[3] ? parseFloat(row[3]) : 0
+                    });
+                    count++;
+                });
+
+                renderInputTable();
+                element.value = '';
+                alert(`Berhasil mengimpor ${count} data siswa.`);
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function renderInputTable() {
+            const tbody = document.getElementById('listInput');
+            if(dataSiswa.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="color: #94a3b8; padding: 20px;">Belum ada berkas terunggah.</td></tr>`;
+                document.getElementById('countLabel').innerText = `Total Terinput: 0 Siswa`;
+                return;
+            }
+            tbody.innerHTML = '';
+            dataSiswa.forEach((s, i) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${i+1}</td>
+                        <td>${s.asal}</td>
+                        <td style="text-align:left; padding-left:15px;">${s.nama}</td>
+                        <td>${s.gender}</td>
+                        <td>${s.nilai}</td>
+                        <td>
+                            <button class="btn-table-edit" onclick="editRow(${i})">✏️</button>
+                            <button class="btn-table-delete" onclick="deleteRow(${i})">🗑️</button>
+                        </td>
+                    </tr>`;
+            });
+            document.getElementById('countLabel').innerText = `Total Terinput: ${dataSiswa.length} Siswa`;
+        }
+
+        function editRow(index) {
+            const s = dataSiswa[index];
+            const newNama = prompt("Ubah Nama Siswa:", s.nama);
+            if (newNama === null) return;
+            const newAsal = prompt("Ubah Kelas Asal:", s.asal);
+            const newGender = prompt("Ubah Gender (L/P):", s.gender);
+            const newNilai = prompt("Ubah Nilai Acuan:", s.nilai);
+
+            dataSiswa[index] = {
+                asal: newAsal ? newAsal.trim() : s.asal,
+                nama: newNama ? newNama.trim() : s.nama,
+                gender: newGender ? newGender.trim().toUpperCase() : s.gender,
+                nilai: newNilai ? parseFloat(newNilai) : s.nilai
+            };
+            renderInputTable();
+        }
+
+        function deleteRow(index) {
+            if(confirm(`Hapus data "${dataSiswa[index].nama}"?`)) {
+                dataSiswa.splice(index, 1);
+                renderInputTable();
+            }
+        }
+
+        function hapusSemuaSiswa() { 
+            if(confirm("Hapus seluruh baris data?")) { dataSiswa = []; renderInputTable(); }
+        }
+
+        function prosesAcak() {
+            const n = parseInt(document.getElementById('banyakKelas').value);
+            if(dataSiswa.length < n) return alert("Jumlah siswa kurang!");
+            let sorted = [...dataSiswa].sort((a,b) => b.nilai - a.nilai);
+            kelasHasil = Array.from({length: n}, (_, i) => ({ 
+                nama: document.querySelectorAll('.wali-nama')[i].dataset.kelas,
+                wali: document.querySelectorAll('.wali-nama')[i].value,
+                siswa: [] 
+            }));
+            let kIdx = 0, maju = true;
+            sorted.forEach(s => {
+                kelasHasil[kIdx].siswa.push(s);
+                if(maju) { if(kIdx === n-1) maju = false; else kIdx++; } 
+                else { if(kIdx === 0) maju = true; else kIdx--; }
+            });
+            renderHasil();
+            switchPage('hasil-acak');
+        }
+
+        function renderHasil() {
+            const area = document.getElementById('printArea');
+            area.innerHTML = '';
+            const judul = document.getElementById('judulDoc').value;
+            const sekolah = document.getElementById('namaSekolah').value;
+            const tapel = document.getElementById('tapel').value;
+            const tgl = document.getElementById('tglTtd').value;
+            const kepsek = document.getElementById('kepsek').value;
+            const nip = document.getElementById('nipKepsek').value;
+
+            kelasHasil.forEach(k => {
+                k.siswa.sort((a,b) => a.nama.localeCompare(b.nama));
+                let L = k.siswa.filter(s => s.gender === 'L').length;
+                let P = k.siswa.filter(s => s.gender === 'P').length;
+                let h = `<div class="class-result-block">
+                    <div class="print-header">${judul}<br>${sekolah}<br>TAHUN PELAJARAN ${tapel}</div>
+                    <table class="meta-table">
+                        <tr><td class="label-cell">Kelas</td><td class="colon-cell">:</td><td><strong>${k.nama}</strong></td><td class="gender-info">L : ${L}</td></tr>
+                        <tr><td class="label-cell">Wali Kelas</td><td class="colon-cell">:</td><td>${k.wali}</td><td class="gender-info">P : ${P}</td></tr>
+                        <tr><td colspan="3"></td><td class="gender-info">Jumlah : ${k.siswa.length}</td></tr>
+                    </table>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr><th rowspan="2" width="45">No</th><th rowspan="2" class="nama-col">Nama</th><th rowspan="2" width="55">L/P</th><th colspan="31">Tanggal Pertemuan</th></tr>
+                                <tr>${Array.from({length:31},(_,i)=>`<th class="absen-col">${i+1}</th>`).join('')}</tr>
+                            </thead>
+                            <tbody>`;
+                k.siswa.forEach((s, i) => {
+                    h += `<tr><td>${i+1}</td><td class="nama-col">${s.nama}</td><td>${s.gender}</td>${'<td></td>'.repeat(31)}</tr>`;
+                });
+                h += `</tbody></table>
+                    </div>
+                    <div class="signature-block"><div class="signature">Besuki, ${tgl}<br>Kepala Sekolah,<div class="space"></div><u><strong>${kepsek}</strong></u><br>NIP. ${nip}</div></div>
+                </div>`;
+                area.innerHTML += h;
+            });
+        }
+
+        /* ENGINE EKSPOR EXCEL PREMIUM - MENGIKUTI FORMAT KOP & LAYOUT PDF */
+        function downloadExcel() {
+            if(kelasHasil.length === 0) return alert("Belum ada data hasil acak.");
+            const wb = XLSX.utils.book_new();
+            
+            const judul = document.getElementById('judulDoc').value;
+            const sekolah = document.getElementById('namaSekolah').value;
+            const tapel = "TAHUN PELAJARAN " + document.getElementById('tapel').value;
+            const tgl = document.getElementById('tglTtd').value;
+            const kepsek = document.getElementById('kepsek').value;
+            const nip = document.getElementById('nipKepsek').value;
+
+            kelasHasil.forEach(k => {
+                let L = k.siswa.filter(s=>s.gender==='L').length;
+                let P = k.siswa.filter(s=>s.gender==='P').length;
+                
+                // 1. Susunan Data Array of Arrays (AoA) Mengikuti Struktur Form Dokumen PDF
+                const wsData = [
+                    [judul],                                                 // Baris 1: Judul
+                    [sekolah],                                               // Baris 2: Nama Instansi
+                    [tapel],                                                 // Baris 3: Tapel
+                    [],                                                      // Baris 4: Kosong
+                    ["Kelas", ":", k.nama, "", "", "", "", "L", ":", L],     // Baris 5: Meta info kiri & kanan
+                    ["Wali Kelas", ":", k.wali, "", "", "", "", "P", ":", P], // Baris 6
+                    ["", "", "", "", "", "", "", "Jumlah", ":", k.siswa.length], // Baris 7
+                    [],                                                      // Baris 8: Kosong
+                    // Baris 9 & 10: Pembuatan Struktur Header Bertingkat (Merapikan Kolom Tanggal Pertemuan)
+                    ["No", "Nama Siswa", "L/P", "Tanggal Pertemuan"],
+                    ["", "", "", ...Array.from({length: 31}, (_, i) => i + 1)]
+                ];
+                
+                // 2. Memasukkan Baris Data Siswa Kelas Terkait
+                k.siswa.forEach((s, i) => {
+                    wsData.push([i+1, s.nama, s.gender, ...Array(31).fill("")]);
+                });
+
+                // 3. Menambahkan Struktur Tanda Tangan Kepala Sekolah di Bagian Bawah
+                wsData.push([]);
+                wsData.push([]);
+                wsData.push(["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Besuki, " + tgl]);
+                wsData.push(["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Kepala Sekolah,"]);
+                wsData.push([]);
+                wsData.push([]);
+                wsData.push([]);
+                wsData.push(["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", kepsek]);
+                wsData.push(["", "", "", "", "", "", Horn = "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "NIP. " + nip]);
+
+                const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+                // 4. Proses Merge (Penggabungan Sel) Agar Terlihat Rapi Layaknya Kertas Cetak
+                ws['!merges'] = [
+                    { s: { r: 0, c: 0 }, e: { r: 0, c: 33 } }, // Merge KOP Judul
+                    { s: { r: 1, c: 0 }, e: { r: 1, c: 33 } }, // Merge KOP Sekolah
+                    { s: { r: 2, c: 0 }, e: { r: 2, c: 33 } }, // Merge KOP Tapel
+                    // Merge Header Utama Tabel
+                    { s: { r: 8, c: 0 }, e: { r: 9, c: 0 } },  // No
+                    { s: { r: 8, c: 1 }, e: { r: 9, c: 1 } },  // Nama Siswa
+                    { s: { r: 8, c: 2 }, e: { r: 9, c: 2 } },  // L/P
+                    { s: { r: 8, c: 3 }, e: { r: 8, c: 33 } }  // Text "Tanggal Pertemuan" digabung ke kanan
+                ];
+
+                // 5. Pengaturan Lebar Kolom yang Sesuai Secara Otomatis
+                const colWidths = [
+                    { wch: 6 },   // Kolom A: No
+                    { wch: 32 },  // Kolom B: Nama Siswa (Dibuat lebar penuh tanpa terpotong)
+                    { wch: 6 }    // Kolom C: L/P
+                ];
+                // Kolom D s.d AH untuk kolom tanggal 1-31 (Dibuat pas ramping berukuran 4)
+                for(let a = 0; a < 31; a++) {
+                    colWidths.push({ wch: 4 });
+                }
+                ws['!cols'] = colWidths;
+
+                XLSX.utils.book_append_sheet(wb, ws, k.nama);
+            });
+            
+            XLSX.writeFile(wb, "Hasil_Acak_Kelas_SMPN3_Besuki.xlsx");
+        }
+    </script>
+</body>
+</html>
